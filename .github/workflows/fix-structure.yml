@@ -1,0 +1,82 @@
+name: Fix Folder Structure
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Move files to exact Android paths and fix syntax
+        run: |
+          python3 - << 'PY'
+          import os, subprocess, pathlib, re
+
+          targets = {
+              "build.gradle.kts": "app/build.gradle.kts",
+              "proguard-rules.pro": "app/proguard-rules.pro",
+              "AndroidManifest.xml": "app/src/main/AndroidManifest.xml",
+              "accessibility_service_config.xml": "app/src/main/res/xml/accessibility_service_config.xml",
+              "strings.xml": "app/src/main/res/values/strings.xml",
+              "colors.xml": "app/src/main/res/values/colors.xml",
+              "themes.xml": "app/src/main/res/values/themes.xml",
+              "activity_main.xml": "app/src/main/res/layout/activity_main.xml",
+              "Prefs.kt": "app/src/main/java/com/freefall/android/Prefs.kt",
+              "MainActivity.kt": "app/src/main/java/com/freefall/android/MainActivity.kt",
+              "SafetyGuard.kt": "app/src/main/java/com/freefall/android/agent/SafetyGuard.kt",
+              "AgentModels.kt": "app/src/main/java/com/freefall/android/agent/AgentModels.kt",
+              "LlmClient.kt": "app/src/main/java/com/freefall/android/agent/LlmClient.kt",
+              "AgentBrain.kt": "app/src/main/java/com/freefall/android/agent/AgentBrain.kt",
+              "AgentAccessibilityService.kt": "app/src/main/java/com/freefall/android/accessibility/AgentAccessibilityService.kt",
+              "FloatingOverlayService.kt": "app/src/main/java/com/freefall/android/overlay/FloatingOverlayService.kt",
+          }
+
+          root = pathlib.Path(".")
+          all_files = [p for p in root.rglob("*") if p.is_file() and ".git" not in p.parts and ".github" not in p.parts]
+
+          # Stage moves into a temporary folder first to avoid nested collisions
+          tmp = pathlib.Path("_vihu_clean")
+          tmp.mkdir(exist_ok=True)
+          found = {}
+
+          for name, dest in targets.items():
+              candidates = [p for p in all_files if p.name == name]
+              if name == "build.gradle.kts":
+                  # Keep root build.gradle.kts untouched; only move the nested app one
+                  candidates = [p for p in candidates if str(p) != "build.gradle.kts"]
+              if not candidates:
+                  print(f"MISSING: {name}")
+                  continue
+              src = max(candidates, key=lambda p: len(p.parts))
+              out = tmp / dest
+              out.parent.mkdir(parents=True, exist_ok=True)
+          
+              out.write_bytes(src.read_bytes())
+              found[dest] = src
+              print(f"FOUND: {src} -> {dest}")
+
+          if pathlib.Path("app").exists():
+              subprocess.run(["git", "rm", "-rf", "app"], check=True)
+
+          for dest in found:
+              dst = pathlib.Path(dest)
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              dst.write_bytes((tmp / dest).read_bytes())
+
+          subprocess.run(["rm", "-rf", "_vihu_clean"], check=True)
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Fix Android folder structure"
+            git push
+          else
+            echo "Nothing to change"
+          fi
