@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ff_bg">#0F1115</color>
+    <color name="ff_card">#1A1E26</color>
+    <color name="ff_accent">#FF6A2B</color>
+    <color name="ff_text">#F3F4F6</color>
+    <color name="ff_muted">#9CA3AF</color>
+    <color name="ff_ok">#22C55E</color>
+    <color name="ff_warn">#F59E0B</color>
+    <color name="ff_danger">#EF4444</color>
+</resources>
