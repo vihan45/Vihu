@@ -288,10 +288,9 @@ class FloatingOverlayService : Service(), TextToSpeech.OnInitListener {
                             log("open_app($hint) -> ok=$launched")
                             if (launched) {
                                 speak("Opening $hint")
-                                toast("Opening $hint")
-                                return@launch
+                                delay(1600)
                             }
-                            false
+                            launched
                         }
                         "ask_user" -> {
                             speak(act.reason.ifBlank { "Need your confirmation" })
@@ -327,5 +326,7 @@ class FloatingOverlayService : Service(), TextToSpeech.OnInitListener {
 
     private fun toast(msg: String) {
         mainHandler.post { Toast.makeText(this, msg, Toast.LENGTH_SHORT).show() }
+    }
+}Toast.LENGTH_SHORT).show() }
     }
 }
