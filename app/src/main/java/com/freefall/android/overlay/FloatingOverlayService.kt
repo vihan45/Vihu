@@ -326,3 +326,4 @@ class FloatingOverlayService : Service(), TextToSpeech.OnInitListener {
 
     private fun toast(msg: String) {
         mainHandler.post { Toast.makeText(this, msg, Toast.LENGTH_SHORT).show() }
+ } 
