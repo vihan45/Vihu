@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Vihu</string>
-    <string name="accessibility_service_label">Vihu Screen Agent</string>
-    <string name="accessibility_service_description">Reads on-screen UI elements and performs voice-directed taps, swipes, and typing when the user starts the agent.</string>
-    <string name="notif_channel_name">Vihu Agent</string>
-    <string name="notif_title">Vihu Agent Running</string>
-    <string name="notif_text">Tap the floating mic button to give a voice command.</string>
+    <string name="app_name">Princess</string>
+    <string name="accessibility_service_label">Princess Screen Agent</string>
+    <string name="accessibility_service_description">Reads on-screen UI elements and performs voice-directed taps, swipes, and typing when the user starts Princess.</string>
+    <string name="notif_channel_name">Princess Agent</string>
+    <string name="notif_title">Princess is Active</string>
+    <string name="notif_text">Tap the mic button to talk to Princess.</string>
 </resources>
