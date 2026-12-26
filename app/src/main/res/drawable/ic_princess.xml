@@ -1,0 +1,48 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Midnight Navy Rounded Background -->
+    <path
+        android:fillColor="#0E1324"
+        android:pathData="M24,0h60c13.25,0 24,10.75 24,24v60c0,13.25 -10.75,24 -24,24h-60c-13.25,0 -24,-10.75 -24,-24v-60c0,-13.25 10.75,-24 24,-24z" />
+    <!-- Subtle Inner Border -->
+    <path
+        android:strokeColor="#2A355C"
+        android:strokeWidth="1.5"
+        android:pathData="M24,3h60c11.6,0 21,9.4 21,21v60c0,11.6 -9.4,21 -21,21h-60c-11.6,0 -21,-9.4 -21,-21v-60c0,-11.6 9.4,-21 21,-21z" />
+    <!-- Rose-Gold Geometric Crown -->
+    <path
+        android:strokeColor="#E89A8A"
+        android:strokeWidth="3.2"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:pathData="M24,70 L18,40 L37,54 L54,28 L71,54 L90,40 L84,70 Z" />
+    <!-- Inner Crown Facets -->
+    <path
+        android:strokeColor="#F5C7A9"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M37,54 L46,70 M71,54 L62,70 M18,40 L54,70 M90,40 L54,70" />
+    <!-- Crown Base Band -->
+    <path
+        android:strokeColor="#E89A8A"
+        android:strokeWidth="3.0"
+        android:strokeLineCap="round"
+        android:pathData="M24,75 C36,80 72,80 84,75" />
+    <!-- Center Glowing AI Orb -->
+    <path
+        android:fillColor="#E89A8A"
+        android:fillAlpha="0.28"
+        android:strokeColor="#F5C7A9"
+        android:strokeWidth="2.0"
+        android:pathData="M54,48 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+    <!-- Center Voice Wave -->
+    <path
+        android:strokeColor="#FFF1E6"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M43,48 L47,48 L50,43 L54,53 L58,43 L61,48 L65,48" />
+</vector>
