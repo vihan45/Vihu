@@ -72,10 +72,10 @@ class FloatingOverlayService : Service(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun speak(text: String) {
-        if (ttsReady) {
+    private fun speak(msg: String) {
+        if (ttsReady && msg.isNotBlank()) {
             mainHandler.post {
-                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "princess_tts")
+                tts?.speak(msg, TextToSpeech.QUEUE_FLUSH, null, "princess_tts")
             }
         }
     }
@@ -240,9 +240,10 @@ class FloatingOverlayService : Service(), TextToSpeech.OnInitListener {
             return
         }
         val prefs = Prefs(this)
-        log("Running (dryRun=${prefs.dryRun}, model=${prefs.modelId})")
         val brain = AgentBrain(LlmClient(prefs.provider, prefs.apiKey, prefs.modelId))
         val history = mutableListOf<String>()
+
+        log("Running (dryRun=${prefs.dryRun}, model=${prefs.modelId})")
 
         runJob = scope.launch {
             try {
@@ -326,4 +327,5 @@ class FloatingOverlayService : Service(), TextToSpeech.OnInitListener {
 
     private fun toast(msg: String) {
         mainHandler.post { Toast.makeText(this, msg, Toast.LENGTH_SHORT).show() }
- } 
+    }
+}
