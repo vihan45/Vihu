@@ -7,6 +7,7 @@ import android.app.Service
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -15,6 +16,7 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
@@ -34,8 +36,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.Locale
 
-class FloatingOverlayService : Service() {
+class FloatingOverlayService : Service(), TextToSpeech.OnInitListener {
 
     companion object {
         const val CHANNEL_ID = "freefall_agent_channel"
@@ -46,6 +49,8 @@ class FloatingOverlayService : Service() {
     private lateinit var bubble: TextView
     private var params: WindowManager.LayoutParams? = null
     private var recognizer: SpeechRecognizer? = null
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mainHandler = Handler(Looper.getMainLooper())
     private var runJob: Job? = null
@@ -54,15 +59,33 @@ class FloatingOverlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        tts = TextToSpeech(this, this)
         createNotificationChannel()
         startForeground(1, buildNotification())
         showFloatingBubble()
+    }
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            tts?.language = Locale("en", "IN")
+            ttsReady = true
+        }
+    }
+
+    private fun speak(text: String) {
+        if (ttsReady) {
+            mainHandler.post {
+                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "princess_tts")
+            }
+        }
     }
 
     override fun onDestroy() {
         runJob?.cancel()
         scope.cancel()
         recognizer?.destroy()
+        tts?.stop()
+        tts?.shutdown()
         if (::bubble.isInitialized) {
             runCatching { wm.removeView(bubble) }
         }
@@ -82,7 +105,7 @@ class FloatingOverlayService : Service() {
 
     private fun buildNotification(): Notification =
         NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setSmallIcon(R.drawable.ic_princess)
             .setContentTitle(getString(R.string.notif_title))
             .setContentText(getString(R.string.notif_text))
             .setOngoing(true)
@@ -90,12 +113,16 @@ class FloatingOverlayService : Service() {
 
     private fun showFloatingBubble() {
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        val bg = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.parseColor("#0E1324"))
+            setStroke(6, Color.parseColor("#E89A8A"))
+        }
         bubble = TextView(this).apply {
-            text = "🎙"
+            text = "👑"
             textSize = 24f
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#FF6A2B"))
+            background = bg
             setPadding(28, 22, 28, 22)
         }
 
@@ -158,6 +185,7 @@ class FloatingOverlayService : Service() {
         if (runJob?.isActive == true) {
             runJob?.cancel()
             log("Stopped active task.")
+            speak("Stopped")
             toast("Stopped")
             return
         }
@@ -195,6 +223,8 @@ class FloatingOverlayService : Service() {
             }
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
             }
             recognizer?.startListening(intent)
@@ -205,16 +235,18 @@ class FloatingOverlayService : Service() {
         val svc = AgentAccessibilityService.instance
         if (svc == null) {
             log("Accessibility Service is OFF. Enable it in Settings.")
+            speak("Please enable accessibility service")
             toast("Enable Accessibility Service first")
             return
         }
         val prefs = Prefs(this)
+        log("Running (dryRun=${prefs.dryRun}, model=${prefs.modelId})")
         val brain = AgentBrain(LlmClient(prefs.provider, prefs.apiKey, prefs.modelId))
         val history = mutableListOf<String>()
 
         runJob = scope.launch {
             try {
-                for (step in 1..8) {
+                for (step in 1..12) {
                     val snap = svc.captureSnapshot()
                     val act = brain.decide(goal, snap, history)
                     val target = act.elementId?.let { id -> snap.elements.firstOrNull { it.id == id } }
@@ -223,13 +255,14 @@ class FloatingOverlayService : Service() {
 
                     SafetyGuard.isRisky(act, target)?.let { warning ->
                         log("PAUSED (Safety): $warning")
+                        speak(warning)
                         toast(warning)
                         return@launch
                     }
 
                     if (prefs.dryRun && act.action !in listOf("done", "fail", "ask_user")) {
                         log("DRY-RUN: would run ${act.action} on ${target?.text ?: act.packageHint ?: "(coords)"}")
-                        toast("Dry-run: ${act.action} (${act.reason})")
+                        toast("Dry-run: ${act.action}")
                         return@launch
                     }
 
@@ -249,12 +282,24 @@ class FloatingOverlayService : Service() {
                         "scroll" -> svc.performScroll(act.direction ?: "down")
                         "back" -> svc.pressBack()
                         "home" -> svc.pressHome()
-                        "open_app" -> !act.packageHint.isNullOrBlank() && svc.openAppByHint(act.packageHint)
+                        "open_app" -> {
+                            val hint = act.packageHint.orEmpty()
+                            val launched = hint.isNotBlank() && svc.openAppByHint(hint)
+                            log("open_app($hint) -> ok=$launched")
+                            if (launched) {
+                                speak("Opening $hint")
+                                toast("Opening $hint")
+                                return@launch
+                            }
+                            false
+                        }
                         "ask_user" -> {
+                            speak(act.reason.ifBlank { "Need your confirmation" })
                             toast(act.reason.ifBlank { "Need confirmation" })
                             return@launch
                         }
                         "done" -> {
+                            speak(act.reason.ifBlank { "Done" })
                             toast("Done: ${act.reason}")
                             return@launch
                         }
@@ -264,10 +309,11 @@ class FloatingOverlayService : Service() {
                         }
                     }
 
+                    log("Step $step ok=$ok")
                     history.add("step $step ${act.action} (ok=$ok): ${act.reason}")
                     delay(700)
                 }
-                log("Reached max step limit (8).")
+                log("Reached max step limit (12).")
             } catch (t: Throwable) {
                 log("Error: ${t.message}")
                 toast("Error: ${t.message}")
